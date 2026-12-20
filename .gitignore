@@ -1,0 +1,17 @@
+# Data (contains customer/KYC information - never commit)
+task2-data/
+*.csv
+*.xlsx
+*.parquet
+
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+
+# macOS
+.DS_Store
