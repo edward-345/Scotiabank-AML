@@ -1,5 +1,5 @@
 """Data processing and cleaning for transaction_summary.csv"""
-
+# %%
 from pathlib import Path
 import json
 import re
@@ -102,3 +102,8 @@ print('All sanity checks passed')
 
 print(txn['channel'].value_counts())
 print(txn[DETAIL_COLS].notna().sum())
+# %%
+txn.to_csv(DATA / 'transactions_long.csv', index=False)
+# %%
+txn.head(20)
+# %%
