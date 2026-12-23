@@ -74,16 +74,63 @@ city_counts
 
 # %%
 "Geographical Features - POSTAL CODE ------------------------ "
-indiv['postal_code'].nunique() # 3648 unique
+indiv["postal_code"] = indiv["postal_code"].str.upper().str.replace(" ", "", regex=False)
+indiv['postal_code'].nunique() # 3633 unique
 # %%
 (indiv["postal_code"].isna()).sum() # 350 nulls
-
+# %%
+dupes_grouped = ( # one row per postal code with client ids
+    indiv.groupby("postal_code")["client_id"]
+    .agg(n_copies="size", client_ids=list)
+    .query("n_copies > 1")
+    .sort_values("n_copies", ascending=False)
+)
+dupes_grouped # 855 rows
+# %%
+dupes = ( # one row per client 
+    indiv.dropna(subset=["postal_code"])
+    .assign(n_copies=lambda d: d.groupby("postal_code")["client_id"].transform("size"))
+    .query("n_copies > 1")
+    .sort_values(["n_copies", "postal_code"], ascending=[False, True])
+    [["postal_code", "n_copies", "client_id"]]
+)
+dupes # 1872 rows
+"""Look into clustering postal codes"""
 # %%
 "Personal Info - DATE OF BIRTH ------------------------------ "
+# Convert to date time
+indiv["dob"] = pd.to_datetime(indiv["dob"], format="%Y-%m-%d")
+# make age column 
+today = pd.Timestamp("2026-12-22")   # or the dataset's snapshot date, if the datathon gives one
+indiv["age"] = (today - indiv["dob"]).dt.days // 365.25
 
 # %%
-"Personal Info - GENDER ------------------------------------- "
+indiv["age"].describe()
+# %%
+indiv["age"].plot(kind="hist",
+                  bins=range(15,105,5),edgecolor='black')
+plt.title("Client age distribution")
+plt.xlabel("Age")
+plt.ylabel("Count")
+plt.tight_layout()
+plt.show()
 
+ # %%
+"Personal Info - GENDER ------------------------------------- "
+# Converting to categorical
+indiv["gender"] = indiv["gender"].astype("category")
+
+gender_count = pd.DataFrame({
+    "count": indiv["gender"].value_counts(dropna=False),
+    "pct": indiv["gender"].value_counts(normalize=True, dropna=False)*100
+}).round(2)
+gender_count
+
+# %%
+indiv["gender"].value_counts(dropna=False).plot(kind="pie",autopct="%1.1f%%")
+plt.title("Client Gender Distribution")
+plt.ylabel("")
+plt.show()
 # %%
 "Personal Info - MARITAL STATUS ----------------------------- "
 
