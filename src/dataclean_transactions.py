@@ -7,12 +7,12 @@ import pandas as pd
 
 DATA = Path(__file__).parent.parent / "task2-data"
 
-data = pd.read_csv(DATA / 'transaction_summary.csv')
-print(data.head())
-print(data.shape) # (10000, 2)
+txn_raw = pd.read_csv(DATA / 'transaction_summary.csv')
+print(txn_raw.head())
+print(txn_raw.shape) # (10000, 2)
 
-print(data.tail())
-print(data.shape)
+print(txn_raw.tail())
+print(txn_raw.shape)
 
 # %%
 """Parse transaction_summary into a long table: one row per (client_id, channel, direction)"""
@@ -73,7 +73,7 @@ def parse_summary(client_id, summary):
 
 records = [
     row
-    for cid, summary in zip(data['client_id'], data['transaction_summary'])
+    for cid, summary in zip(txn_raw['client_id'], txn_raw['transaction_summary'])
     for row in parse_summary(cid, summary)
 ]
 
@@ -91,7 +91,7 @@ print(txn.shape)  # (60234, 12)
 """Sanity checks on the parsed table"""
 
 assert txn.set_index(['client_id', 'channel', 'direction']).index.is_unique
-assert set(txn['client_id']) == set(data['client_id'])
+assert set(txn['client_id']) == set(txn_raw['client_id'])
 assert (txn['min'] <= txn['max']).all()
 assert (txn['max'] <= txn['total']).all()
 assert (txn['count'] >= 1).all()
@@ -107,3 +107,14 @@ txn.to_csv(DATA / 'transactions_long.csv', index=False)
 # %%
 txn.head(20)
 # %%
+txn.info()
+# %%
+txn.describe().apply(lambda s: s.apply('{:,.2f}'.format))
+# %%
+txn.shape # 60234, 12
+
+"""
+12/21/26 : Converted to by-row transaction summary. Leave
+alone for now until we figure out analysing summary stats
+"""
+
