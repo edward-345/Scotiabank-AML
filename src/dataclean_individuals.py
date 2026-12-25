@@ -294,3 +294,11 @@ plt.tight_layout()
 plt.show()
 
 tail.sort_values().value_counts(sort=False)  # exact values and how many clients have each
+
+"""
+- Basic summary statistics and plots have been made for most columns.
+- client_id, name, country have been left alone due to redundancies/ninformative
+- additional_notes will use vector embeddings later on
+- Decide how to change variable types
+- Need to organize postal codes (likely by clustering)
+"""
