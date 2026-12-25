@@ -256,3 +256,41 @@ plt.show()
 "Account Info - ANNUAL INCOME ------------------------------- "
 indiv["annual_income_cad"].describe()
 # %%
+indiv["annual_income_cad"].plot(kind="hist",
+                                bins=range(0,500000,20000),edgecolor="black")
+plt.title("Client Annual Income Distribution")
+plt.xlabel("Annual Income in CAD")
+plt.ylabel("Count")
+plt.tight_layout()
+plt.show()
+
+
+# %%
+"""Income: main body (<= $200k) and the long tail (> $200k) plotted separately"""
+CUTOFF = 200_000
+income = indiv["annual_income_cad"].dropna()
+body = income[income <= CUTOFF]
+tail = income[income > CUTOFF]
+
+# Main histogram; $10k bins: incomes are heavily rounded to $10k (and $5k), so narrower bins just show spikes
+body.plot(kind="hist", bins=range(0, CUTOFF + 10000, 10000), edgecolor="black")
+plt.title(f"Client Annual Income up to ${CUTOFF:,}\n({len(body)} clients; {len(tail)} above ${CUTOFF:,} not shown)")
+plt.xlabel("Annual Income in CAD")
+plt.ylabel("Count")
+plt.tight_layout()
+plt.show()
+
+# %%
+# Tail: too few clients for a histogram, so show each one as a dot
+rng = np.random.default_rng(0)  # small fixed vertical jitter so overlapping incomes stay visible
+plt.figure(figsize=(8, 2.5))
+plt.scatter(tail, rng.uniform(-0.2, 0.2, len(tail)), s=40, alpha=0.7, edgecolor="black")
+plt.yticks([])
+plt.ylim(-1, 1)
+plt.title(f"Clients with Annual Income above ${CUTOFF:,} (n = {len(tail)})")
+plt.xlabel("Annual Income in CAD")
+plt.gca().xaxis.set_major_formatter(mpl.ticker.StrMethodFormatter("${x:,.0f}"))
+plt.tight_layout()
+plt.show()
+
+tail.sort_values().value_counts(sort=False)  # exact values and how many clients have each
