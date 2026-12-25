@@ -124,8 +124,84 @@ plt.tight_layout()
 plt.show()
 # %%
 """Business Info - INDUSTRY CODE -------------------------------------- """
+# industry_code loads as float (2382.0) because of its NaNs; turn it back into 4-digit text ("2382") to match NAICS
+biz["industry_code"] = pd.to_numeric(biz["industry_code"]).astype("Int64").astype("string")
 
+NAICS_URL = "https://www.statcan.gc.ca/en/statistical-programs/document/naics-scian-2022-structure-v1-eng.csv"
+NAICS_PATH = DATA / "naics2022_structure.csv"  # local copy; *.csv is gitignored
 
+# Download from StatCan only the first time, then reuse the local copy
+if not NAICS_PATH.exists():
+    pd.read_csv(NAICS_URL, dtype=str, encoding="utf-8-sig").to_csv(NAICS_PATH, index=False)
+naics = pd.read_csv(NAICS_PATH, dtype=str, encoding="utf-8-sig")
+
+# 4-digit codes are NAICS "Industry group"s (e.g. 7225 Restaurants and other eating places)
+group = naics[naics["Hierarchical structure"] == "Industry group"][["Code", "Class title"]]
+group.columns = ["industry_code", "industry_title"]
+group["industry_code"] = group["industry_code"].astype("string")
+
+# Drop any existing title column first so re-running this cell doesn't create _x/_y duplicates
+biz = (
+    biz.drop(columns="industry_title", errors="ignore")
+    .merge(group, on="industry_code", how="left")
+)
+# %%
+# NAICS sector = first 2 digits of the industry code (e.g. 7225 -> 72 "Accommodation and food services")
+# Some sectors span a range of codes (31-33 Manufacturing, 44-45 Retail, 48-49 Transportation), so expand those
+sectors = naics[naics["Hierarchical structure"] == "Sector"].set_index("Code")["Class title"]
+sector_by_prefix = {}
+for code, title in sectors.items():
+    lo, _, hi = code.partition("-")
+    for prefix in range(int(lo), int(hi or lo) + 1):
+        sector_by_prefix[str(prefix)] = title
+
+biz["naics_sector"] = biz["industry_code"].str[:2].map(sector_by_prefix)
+biz["naics_sector"].value_counts(dropna=False)
+
+# %%
+sector_counts = biz["naics_sector"].fillna("Missing").value_counts()
+sector_counts.index = [textwrap.fill(s, 40) for s in sector_counts.index]  # wrap long names onto a second line
+
+fig, ax = plt.subplots(figsize=(9, 5.5))
+bars = ax.barh(sector_counts.index[::-1], sector_counts.values[::-1], color="#257de0", height=0.7)
+ax.bar_label(bars, padding=3, fontsize=8, color="#444444")
+ax.set_title("Businesses by NAICS sector", loc="left")
+ax.set_xlabel("Businesses")
+ax.spines[["top", "right"]].set_visible(False)
+ax.tick_params(axis="y", labelsize=8, length=0)
+ax.grid(axis="x", color="#e7e7e7", linewidth=0.8)
+ax.set_axisbelow(True)
+plt.tight_layout()
+plt.show()
+
+# %%
+"""INDUSTRY CODE TITLES"""
+biz["industry_title"].value_counts(dropna=False)
+#print(biz["industry_title"].value_counts(dropna=False).to_string())
+# %%
+TOP_N, MAX_LEN = 20, 45
+
+def shorten(s, n=MAX_LEN):
+    return s if len(s) <= n else s[: n - 1].rstrip(" ,-") + "…"
+
+counts = biz["industry_title"].fillna("Missing").value_counts()
+top = counts.head(TOP_N)
+top[f"Other ({len(counts) - TOP_N} industries)"] = counts.iloc[TOP_N:].sum()
+top.index = [shorten(t) for t in top.index]
+
+fig, ax = plt.subplots(figsize=(9, 7))
+bars = ax.barh(top.index[::-1], top.values[::-1], color="#257de0", height=0.7)
+ax.bar_label(bars, padding=3, fontsize=8, color="#444444")   # count at the end of each bar
+ax.set_title(f"Business industries (top {TOP_N})", loc="left")
+ax.set_xlabel("Businesses")
+ax.spines[["top", "right"]].set_visible(False)
+ax.tick_params(axis="y", labelsize=8, length=0)
+ax.grid(axis="x", color="#e7e7e7", linewidth=0.8)
+ax.set_axisbelow(True)
+plt.tight_layout()
+plt.show()
+
+# %%
 """Business Info - EMPLOYEE COUNT ------------------------------------- """
 
 
