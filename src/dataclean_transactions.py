@@ -104,6 +104,18 @@ print(txn['channel'].value_counts())
 print(txn[DETAIL_COLS].notna().sum())
 # %%
 txn.to_csv(DATA / 'transactions_long.csv', index=False)
+txn.to_pickle(DATA / 'transactions_long.pkl')   # keeps messages as real lists
 # %%
 txn.head(20)
 # %%
+txn.info()
+# %%
+txn.describe().apply(lambda s: s.apply('{:,.2f}'.format))
+# %%
+txn.shape # 60234, 12
+
+"""
+12/21/26 : Converted to by-row transaction summary. Leave
+alone for now until we figure out analysing summary stats
+"""
+
