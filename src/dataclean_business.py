@@ -203,8 +203,68 @@ plt.show()
 
 # %%
 """Business Info - EMPLOYEE COUNT ------------------------------------- """
+(biz["employee_count"].isnull()).sum() # 163
+# %%
+biz["employee_count"].value_counts(dropna=False)
+# 163 NAs and 559 0 employeed bzn
+# %%
+biz["employee_count"].describe()
+# %%
+emp = biz["employee_count"].dropna().astype(int)
+CAP = 15
+emp_counts = emp.clip(upper=CAP).value_counts().sort_index()
+emp_counts.index = [str(i) if i < CAP else f"{CAP}+" for i in emp_counts.index]
 
-
+emp_counts.plot(kind="bar", edgecolor="black", width=0.85)
+plt.title(f"Business Employee Count distribution ({biz['employee_count'].isna().sum()} missing not shown)")
+plt.xlabel("Employees")
+plt.ylabel("Number of businesses")
+plt.xticks(rotation=0)
+plt.tight_layout()
+plt.show()
+#%%
 """Business Info - ANNUAL SALES CAD ----------------------------------- """
+pd.set_option('display.float_format', '{:,.2f}'.format)
+biz["annual_sales_cad"].describe()
+# %%
+biz["annual_sales_cad"].plot(kind="hist",
+                                bins=range(60000,22000000,10000),edgecolor="black")
+plt.title("Client Annual Income Distribution")
+plt.xlabel("Annual Income in CAD")
+plt.ylabel("Count")
+plt.tight_layout()
+plt.show()
+# %%
+"""Sales: main body (<= $5M) and the long tail (> $5M) plotted separately"""
+SALES_CUTOFF = 5_000_000
+sales = biz["annual_sales_cad"].dropna()
+sales_body = sales[sales <= SALES_CUTOFF]
+sales_tail = sales[sales > SALES_CUTOFF]
 
+# Main histogram; $100k bins: sales are rounded (all to $5k, most to $10k-$50k), so narrower bins just show spikes
+sales_body.plot(kind="hist", bins=range(0, SALES_CUTOFF + 100_000, 100_000), edgecolor="black")
+plt.title(f"Business Annual Sales up to ${SALES_CUTOFF:,}\n({len(sales_body)} businesses; {len(sales_tail)} above ${SALES_CUTOFF:,} not shown)")
+plt.xlabel("Annual Sales in CAD")
+plt.ylabel("Count")
+plt.gca().xaxis.set_major_formatter(mpl.ticker.StrMethodFormatter("${x:,.0f}"))
+plt.xticks(rotation=30)
+plt.tight_layout()
+plt.show()
+
+# %%
+# Tail: too few businesses for a histogram, so show each one as a dot
+rng = np.random.default_rng(0)  # small fixed vertical jitter so overlapping values stay visible
+plt.figure(figsize=(8, 2.5))
+plt.scatter(sales_tail, rng.uniform(-0.2, 0.2, len(sales_tail)), s=40, alpha=0.7, edgecolor="black")
+plt.yticks([])
+plt.ylim(-1, 1)
+plt.title(f"Businesses with Annual Sales above ${SALES_CUTOFF:,} (n = {len(sales_tail)})")
+plt.xlabel("Annual Sales in CAD")
+plt.gca().xaxis.set_major_formatter(mpl.ticker.StrMethodFormatter("${x:,.0f}"))
+plt.tight_layout()
+plt.show()
+
+sales_tail.sort_values().value_counts(sort=False)  # exact values and how many businesses have each
+# %%
+biz.to_pickle(DATA / "biz_clean.pkl")
 # %%

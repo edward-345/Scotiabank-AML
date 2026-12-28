@@ -302,3 +302,7 @@ tail.sort_values().value_counts(sort=False)  # exact values and how many clients
 - Decide how to change variable types
 - Need to organize postal codes (likely by clustering)
 """
+
+# %%
+indiv.to_pickle(DATA / "indiv_clean.pkl")
+# %%

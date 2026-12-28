@@ -3,6 +3,7 @@ task2-data/
 *.csv
 *.xlsx
 *.parquet
+*.pkl
 
 # Secrets
 .env
